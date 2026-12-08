@@ -1,4 +1,4 @@
-# 0/1 Knapsack Blitz: Fastest Solver Wins
+# knapsack-blitz-20261208
 
 Exact 0/1 knapsack solver in Python 3.13, standard library only.
 
