@@ -33,6 +33,19 @@ INF = 10 ** 30         # larger than any achievable total weight
 
 def cap_dp(items, W):
     """0/1 DP over capacities. dp[c] = best value with weight <= c."""
+    if len(items) > 300:
+        # Safe per-weight truncation: at most W//w items of weight w can
+        # ever be taken, so only the W//w most valuable of each weight
+        # class can appear in an optimal solution (swap argument: any
+        # taken item outside the top W//w swaps for an unused better one
+        # of the same weight). Shrinks e.g. 20,000 items at W=60 to ~261.
+        by_w = {}
+        for w, v in items:
+            by_w.setdefault(w, []).append(v)
+        items = []
+        for w, vs in by_w.items():
+            vs.sort(reverse=True)
+            items.extend((w, v) for v in vs[:W // w])
     dp = [0] * (W + 1)
     for w, v in items:
         # Snapshot of the prefix keeps the update 0/1: dp[c] uses the
@@ -46,8 +59,13 @@ def val_dp(items, W, sum_v):
     """0/1 DP over values. dp[x] = min weight achieving value exactly x."""
     dp = [INF] * (sum_v + 1)
     dp[0] = 0
+    cur = 0  # max value achievable with the items processed so far
     for w, v in items:
-        dp[v:] = list(map(min, dp[v:], map(w.__add__, dp[:sum_v + 1 - v])))
+        # Only values up to cur+v can change; the prefix dp[:cur+1] is
+        # the pre-item snapshot, so the update stays 0/1.
+        dp[v:cur + v + 1] = list(map(min, dp[v:cur + v + 1],
+                                     map(w.__add__, dp[:cur + 1])))
+        cur += v
     for x in range(sum_v, -1, -1):
         if dp[x] <= W:
             return x
